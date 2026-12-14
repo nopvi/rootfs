@@ -3,6 +3,9 @@
 Builds minimal linux/arm64 core rootfs tarballs and publishes them,
 with sha256 checksums and a manifest.json, to GitHub Releases.
 
+**Download page:** https://nopvi.github.io/rootfs/ (`docs/` in this repo,
+deployed by the `Deploy GitHub Pages` workflow)
+
 Build one distro locally (requires docker or podman):
 
 ```sh

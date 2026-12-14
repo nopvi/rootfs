@@ -1,0 +1,178 @@
+{
+  "release_tag": "rootfs-2026.12.14-1821",
+  "generated_at": "2026-12-14T18:24:37Z",
+  "total_distros": 19,
+  "distros": [
+    {
+      "distro": "debian",
+      "arch": "arm64",
+      "filename": "debian-arm64-core.tar.gz",
+      "size_bytes": 28256833,
+      "size_mb": 26.95,
+      "sha256": "fee406f2d7b7b8a9d75c904d0315103e8e3b75f92b396270af59ac2196ead52c",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/debian-arm64-core.tar.gz"
+    },
+    {
+      "distro": "debian-sid",
+      "arch": "arm64",
+      "filename": "debian-sid-arm64-core.tar.gz",
+      "size_bytes": 30806440,
+      "size_mb": 29.38,
+      "sha256": "3ec3986158ac641f0c202ff0121feb0217bc98207eb1e27bf9728e6adafbee3a",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/debian-sid-arm64-core.tar.gz"
+    },
+    {
+      "distro": "ubuntu",
+      "arch": "arm64",
+      "filename": "ubuntu-arm64-core.tar.gz",
+      "size_bytes": 29074998,
+      "size_mb": 27.73,
+      "sha256": "ea8f309b5225b317a1ec37a2fa0f86077939f92903726b5bf5adc9f10de52134",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/ubuntu-arm64-core.tar.gz"
+    },
+    {
+      "distro": "ubuntu-lts",
+      "arch": "arm64",
+      "filename": "ubuntu-lts-arm64-core.tar.gz",
+      "size_bytes": 28096360,
+      "size_mb": 26.79,
+      "sha256": "4973e43929f54d9acc233ea91f2469824c22c6f36fd225779987938b30a1d925",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/ubuntu-lts-arm64-core.tar.gz"
+    },
+    {
+      "distro": "kali",
+      "arch": "arm64",
+      "filename": "kali-arm64-core.tar.gz",
+      "size_bytes": 50860724,
+      "size_mb": 48.5,
+      "sha256": "e408f6f13bf57ac2ccf5138844e47ff5ae15f5754ce16d1d443907a2f166a89b",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/kali-arm64-core.tar.gz"
+    },
+    {
+      "distro": "parrot",
+      "arch": "arm64",
+      "filename": "parrot-arm64-core.tar.gz",
+      "size_bytes": 101993199,
+      "size_mb": 97.27,
+      "sha256": "376e6cdee806070fc508d97730d7ccf29be4a5e94522e30069837cf54011b67f",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/parrot-arm64-core.tar.gz"
+    },
+    {
+      "distro": "arch",
+      "arch": "arm64",
+      "filename": "arch-arm64-core.tar.gz",
+      "size_bytes": 197586553,
+      "size_mb": 188.43,
+      "sha256": "d1cc11abdd3f05e09048ee8819ef1b1d6bed04e325cd72755ccc375c1e26cb1c",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/arch-arm64-core.tar.gz"
+    },
+    {
+      "distro": "manjaro",
+      "arch": "arm64",
+      "filename": "manjaro-arm64-core.tar.gz",
+      "size_bytes": 310266295,
+      "size_mb": 295.89,
+      "sha256": "391002cfc29ad79385057855c830a7b94be1f8d7071d67f6da1a4725980f1295",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/manjaro-arm64-core.tar.gz"
+    },
+    {
+      "distro": "void",
+      "arch": "arm64",
+      "filename": "void-arm64-core.tar.gz",
+      "size_bytes": 55192846,
+      "size_mb": 52.64,
+      "sha256": "e7047037d07e4eaea2237480dd5c1b121aecee9a2d8ff03d004fee8cdd320b69",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/void-arm64-core.tar.gz"
+    },
+    {
+      "distro": "gentoo",
+      "arch": "arm64",
+      "filename": "gentoo-arm64-core.tar.gz",
+      "size_bytes": 374176965,
+      "size_mb": 356.84,
+      "sha256": "cc3d361ce2229c9718de4298e9458983f04f2c76cf937378500df4b0d854b74f",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/gentoo-arm64-core.tar.gz"
+    },
+    {
+      "distro": "fedora",
+      "arch": "arm64",
+      "filename": "fedora-arm64-core.tar.gz",
+      "size_bytes": 66680239,
+      "size_mb": 63.59,
+      "sha256": "c38b2e9f3245d129168c9a37fa170f5c6e2401fa03d6c30c5648d25699960606",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/fedora-arm64-core.tar.gz"
+    },
+    {
+      "distro": "almalinux",
+      "arch": "arm64",
+      "filename": "almalinux-arm64-core.tar.gz",
+      "size_bytes": 33629267,
+      "size_mb": 32.07,
+      "sha256": "24def1a484b471da7a3eb36f170e8a618c90f20411841b2480ea9b2d18bf68f0",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/almalinux-arm64-core.tar.gz"
+    },
+    {
+      "distro": "rockylinux",
+      "arch": "arm64",
+      "filename": "rockylinux-arm64-core.tar.gz",
+      "size_bytes": 45629742,
+      "size_mb": 43.52,
+      "sha256": "7b13c5ea95e85eaa0a0dbf796e5cc720ad81b27377179e41ed5b5fc1a91dd28b",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/rockylinux-arm64-core.tar.gz"
+    },
+    {
+      "distro": "centos",
+      "arch": "arm64",
+      "filename": "centos-arm64-core.tar.gz",
+      "size_bytes": 33312874,
+      "size_mb": 31.77,
+      "sha256": "52de05aafa74e0709fb0ab1d44dda29fdfcd24f21ecc93f515da1a6bc491fde4",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/centos-arm64-core.tar.gz"
+    },
+    {
+      "distro": "opensuse",
+      "arch": "arm64",
+      "filename": "opensuse-arm64-core.tar.gz",
+      "size_bytes": 38735854,
+      "size_mb": 36.94,
+      "sha256": "43958b9390be82062004b1d35f84fc37075ef18dbc6b864e84224b8b41bf378e",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/opensuse-arm64-core.tar.gz"
+    },
+    {
+      "distro": "opensuse-leap",
+      "arch": "arm64",
+      "filename": "opensuse-leap-arm64-core.tar.gz",
+      "size_bytes": 44020181,
+      "size_mb": 41.98,
+      "sha256": "c2bef787296f1236fbdca97ea3ddba02c8b33209960eccbbc98cffebb7f1aeb0",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/opensuse-leap-arm64-core.tar.gz"
+    },
+    {
+      "distro": "oraclelinux",
+      "arch": "arm64",
+      "filename": "oraclelinux-arm64-core.tar.gz",
+      "size_bytes": 37615702,
+      "size_mb": 35.87,
+      "sha256": "01e5639e31c0e632ab4b2c2210884bc9602019f74664dcbcc646023b7b63c39d",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/oraclelinux-arm64-core.tar.gz"
+    },
+    {
+      "distro": "alpine",
+      "arch": "arm64",
+      "filename": "alpine-arm64-core.tar.gz",
+      "size_bytes": 4051641,
+      "size_mb": 3.86,
+      "sha256": "01196a447192c57940c16768309510c08f7a44961058b1b1658713db0ab78967",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/alpine-arm64-core.tar.gz"
+    },
+    {
+      "distro": "busybox",
+      "arch": "arm64",
+      "filename": "busybox-arm64-core.tar.gz",
+      "size_bytes": 916880,
+      "size_mb": 0.87,
+      "sha256": "f58f152b2936f5e98d3cc59c022d14c476866f5c4f9cc324a0a7e939b48f3d21",
+      "download_url": "https://github.com/nopvi/rootfs/releases/download/rootfs-2026.12.14-1821/busybox-arm64-core.tar.gz"
+    }
+  ]
+}

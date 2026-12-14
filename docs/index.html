@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arm64 core rootfs — downloads</title>
+<meta name="description" content="Minimal linux/arm64 core rootfs tarballs for Debian, Ubuntu, Arch, Alpine, Kali and more. Download, verify with sha256, extract.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="bg-grid"></div><div class="bg-glow g1"></div><div class="bg-glow g2"></div></div>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="rootfs home">
+    <span class="brand-cube" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span>rootfs<b>/arm64</b></span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#downloads">Downloads</a>
+    <a href="#verify">Verify &amp; extract</a>
+    <a href="#build">Build locally</a>
+  </nav>
+  <div class="top-actions">
+    <a class="btn ghost" href="https://github.com/nopvi/rootfs" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="btn primary small" id="latest-link" href="https://github.com/nopvi/rootfs/releases/latest" target="_blank" rel="noopener">Latest release</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span> linux / arm64 / core tarballs</p>
+      <h1>arm64 core<br><span class="grad">rootfs</span></h1>
+      <p class="lede">Minimal root filesystems for ARM64, one tarball per distro.
+        Pick one, download it, check the checksum, extract it. That is the whole page.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#downloads">Browse downloads ↓</a>
+        <a class="btn ghost" href="#verify">How to verify</a>
+      </div>
+      <dl class="stats" aria-label="Release stats">
+        <div><dt>Distros in release</dt><dd id="stat-count">—</dd></div>
+        <div><dt>Total size</dt><dd id="stat-size">—</dd></div>
+        <div><dt>Release</dt><dd id="stat-tag">loading…</dd></div>
+        <div><dt>Updated</dt><dd id="stat-date">—</dd></div>
+      </dl>
+      <p class="source-note" id="source-note" role="status"></p>
+    </div>
+
+    <div class="scene" aria-hidden="true">
+      <div class="cube">
+        <div class="face f-front">arm64</div>
+        <div class="face f-back">tar.gz</div>
+        <div class="face f-right">core</div>
+        <div class="face f-left">rootfs</div>
+        <div class="face f-top">aarch64</div>
+        <div class="face f-bottom">21 distros</div>
+      </div>
+      <div class="floor"></div>
+      <div class="chip chip-a">sha256 ✓</div>
+      <div class="chip chip-b">8.8.8.8 · 1.1.1.1</div>
+      <div class="chip chip-c">manifest.json</div>
+    </div>
+  </section>
+
+  <section id="downloads" class="section">
+    <div class="section-head">
+      <div>
+        <h2>Downloads</h2>
+        <p>Every tarball below is a direct link to the latest GitHub Release. The list is loaded live from the release, so it never goes stale.</p>
+      </div>
+      <label class="sortbox">Sort
+        <select id="sort" aria-label="Sort distros">
+          <option value="name">Name A–Z</option>
+          <option value="small">Smallest first</option>
+          <option value="large">Largest first</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="toolbar">
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search distros…  ( alpine, debian, kali )" aria-label="Search distros" autocomplete="off">
+      </label>
+      <p id="count" class="count" aria-live="polite"></p>
+    </div>
+
+    <div id="grid" class="grid" aria-live="polite">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+    <p id="empty" class="empty" hidden>No distro matches that search.</p>
+    <p id="error" class="empty error" hidden>Could not load the release list right now.
+      <a href="https://github.com/nopvi/rootfs/releases/latest" target="_blank" rel="noopener">Open the latest release on GitHub →</a></p>
+  </section>
+
+  <section id="verify" class="section two-col">
+    <div class="panel">
+      <h2>Verify &amp; extract</h2>
+      <p>Each tarball ships with a <code>.sha256</code> file. Check it before you use it:</p>
+      <div class="codeblock">
+        <button class="copy" data-copy="verify-cmd" type="button">Copy</button>
+        <pre id="verify-cmd"><code><span class="c"># 1 — download the tarball + its .sha256 from above, then:</span>
+sha256sum -c debian-arm64-core.tar.gz.sha256
+
+<span class="c"># 2 — extract into a clean folder</span>
+mkdir -p rootfs && tar -xzf debian-arm64-core.tar.gz -C rootfs
+
+<span class="c"># 3 — use it (example: chroot)</span>
+sudo chroot rootfs /bin/sh</code></pre>
+      </div>
+      <ul class="ticks">
+        <li><code>/etc/resolv.conf</code> is preset to <code>8.8.8.8</code> and <code>1.1.1.1</code></li>
+        <li>Ownership, modes and device nodes are preserved from the source image</li>
+        <li>Full hashes and sizes are also in the release <code>manifest.json</code></li>
+      </ul>
+    </div>
+
+    <div class="panel" id="build">
+      <h2>Build your own</h2>
+      <p>One distro locally, with Docker or Podman:</p>
+      <div class="codeblock">
+        <button class="copy" data-copy="build-cmd" type="button">Copy</button>
+        <pre id="build-cmd"><code>git clone https://github.com/nopvi/rootfs.git
+cd rootfs
+./scripts/build-arm64-rootfs.sh alpine
+<span class="c"># → output-rootfs/alpine-arm64-core.tar.gz</span></code></pre>
+      </div>
+      <p class="muted">Supported: debian, debian-sid, ubuntu, ubuntu-lts, kali, parrot,
+        blackarch, arch, manjaro, void, gentoo, fedora, almalinux, rockylinux, centos,
+        opensuse, opensuse-leap, oraclelinux, amazonlinux, alpine, busybox.</p>
+      <p><a class="btn ghost" href="https://github.com/nopvi/rootfs#readme" target="_blank" rel="noopener">Read the README ↗</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>arm64 core rootfs — built in GitHub Actions, published to GitHub Releases.</span>
+  <span class="foot-links">
+    <a href="https://github.com/nopvi/rootfs/releases/latest" target="_blank" rel="noopener">Releases</a> ·
+    <a href="https://github.com/nopvi/rootfs/blob/main/scripts/build-arm64-rootfs.sh" target="_blank" rel="noopener">Build script</a> ·
+    <a href="https://github.com/nopvi/rootfs" target="_blank" rel="noopener">Source</a>
+  </span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
