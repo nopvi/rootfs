@@ -1,0 +1,234 @@
+name: Build ARM64 Rootfs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/build-rootfs.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (default: rootfs-YYYY.MM.DD-HHMM UTC)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Prepare release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="rootfs-$(date -u +%Y.%m.%d-%H%M)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+
+  build:
+    name: Build ${{ matrix.distro }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        distro:
+          - debian
+          - debian-sid
+          - ubuntu
+          - ubuntu-lts
+          - kali
+          - parrot
+          - blackarch
+          - arch
+          - manjaro
+          - void
+          - gentoo
+          - fedora
+          - almalinux
+          - rockylinux
+          - centos
+          - opensuse
+          - opensuse-leap
+          - oraclelinux
+          - amazonlinux
+          - alpine
+          - busybox
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Build ${{ matrix.distro }} arm64 core rootfs
+        run: ./scripts/build-arm64-rootfs.sh "${{ matrix.distro }}"
+
+      - name: Generate sha256 checksum
+        run: |
+          cd output-rootfs
+          sha256sum "${{ matrix.distro }}-arm64-core.tar.gz" > "${{ matrix.distro }}-arm64-core.tar.gz.sha256"
+          cat "${{ matrix.distro }}-arm64-core.tar.gz.sha256"
+
+      - name: Upload ${{ matrix.distro }} to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          files: |
+            output-rootfs/${{ matrix.distro }}-arm64-core.tar.gz
+            output-rootfs/${{ matrix.distro }}-arm64-core.tar.gz.sha256
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  manifest:
+    name: Generate manifest.json
+    needs:
+      - prepare
+      - build
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate manifest.json from release assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from datetime import datetime, timezone
+
+          tag = os.environ["TAG"]
+
+          def gh_api_text(*args):
+              # gh api <endpoint>
+              result = subprocess.run(
+                  ["gh", "api", *args],
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              return result.stdout
+
+          # Query the release by tag: gh api repos/nopvi/rootfs/releases/tags/<TAG>
+          release_raw = gh_api_text("repos/nopvi/rootfs/releases/tags/" + tag)
+          release = json.loads(release_raw)
+          release_id = release["id"]
+
+          assets_by_id = {}
+          for asset in release.get("assets", []):
+              assets_by_id[asset["id"]] = asset
+
+          # Fetch all assets with pagination and merge, in case the
+          # embedded assets list on the release object is truncated.
+          try:
+              paged_raw = gh_api_text(
+                  "--paginate", "repos/nopvi/rootfs/releases/" + str(release_id) + "/assets"
+              )
+              decoder = json.JSONDecoder()
+              idx = 0
+              text = paged_raw.strip()
+              while idx < len(text):
+                  while idx < len(text) and text[idx].isspace():
+                      idx += 1
+                  if idx >= len(text):
+                      break
+                  value, idx = decoder.raw_decode(text, idx)
+                  if isinstance(value, list):
+                      for asset in value:
+                          assets_by_id[asset["id"]] = asset
+                  elif isinstance(value, dict):
+                      assets_by_id[value["id"]] = value
+          except Exception as err:
+              print(f"warning: paginated assets fetch failed, using release assets: {err}")
+
+          assets = list(assets_by_id.values())
+
+          # Fetch each .sha256 asset content and parse the hash.
+          sha_by_filename = {}
+          for asset in assets:
+              name = asset.get("name", "")
+              if name.endswith(".sha256"):
+                  content = gh_api_text(
+                      "-H",
+                      "Accept: application/octet-stream",
+                      "repos/nopvi/rootfs/releases/assets/" + str(asset["id"]),
+                  )
+                  parts = content.strip().split()
+                  sha_by_filename[name] = parts[0] if parts else ""
+
+          distro_order = [
+              "debian", "debian-sid", "ubuntu", "ubuntu-lts", "kali",
+              "parrot", "blackarch", "arch", "manjaro", "void", "gentoo",
+              "fedora", "almalinux", "rockylinux", "centos", "opensuse",
+              "opensuse-leap", "oraclelinux", "amazonlinux", "alpine", "busybox",
+          ]
+
+          def distro_for(filename):
+              for suffix in ("-arm64-core.tar.gz", "-arm64-core.tar.xz"):
+                  if filename.endswith(suffix):
+                      return filename[: -len(suffix)]
+              return None
+
+          distros = []
+          for asset in assets:
+              filename = asset.get("name", "")
+              distro = distro_for(filename)
+              if distro is None:
+                  continue
+              size_bytes = int(asset.get("size", 0))
+              sha_file = filename + ".sha256"
+              distros.append({
+                  "distro": distro,
+                  "arch": "arm64",
+                  "filename": filename,
+                  "size_bytes": size_bytes,
+                  "size_mb": round(size_bytes / 1024 / 1024, 2),
+                  "sha256": sha_by_filename.get(sha_file, ""),
+                  "download_url": asset.get("browser_download_url", ""),
+              })
+
+          def sort_key(entry):
+              name = entry["distro"]
+              return (distro_order.index(name) if name in distro_order else len(distro_order), name)
+
+          distros.sort(key=sort_key)
+
+          manifest = {
+              "release_tag": tag,
+              "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "total_distros": len(distros),
+              "distros": distros,
+          }
+
+          with open("manifest.json", "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, indent=2)
+              fh.write("\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+          cat manifest.json
+
+      - name: Upload manifest.json to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          files: manifest.json
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

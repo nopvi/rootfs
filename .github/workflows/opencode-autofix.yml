@@ -1,0 +1,71 @@
+name: OpenCode Autofix
+
+on:
+  workflow_run:
+    workflows:
+      - 'Build ARM64 Rootfs'
+    types:
+      - completed
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  autofix:
+    name: Fix failed build
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && !contains(github.event.workflow_run.head_commit.message, '[skip-autofix]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the failed run branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - name: Fetch failed logs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh run view "$RUN_ID" --log-failed > /tmp/failed.log 2>&1 || true
+
+      - name: Install OpenCode
+        shell: bash
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+          opencode --version || true
+
+      - name: Run OpenCode to patch the failure
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+          opencode run "The GitHub Actions workflow 'Build ARM64 Rootfs' failed. Read the failed logs in /tmp/failed.log, inspect scripts/build-arm64-rootfs.sh and .github/workflows/build-rootfs.yml, and patch the broken script or workflow file with the smallest fix that makes the build pass. Keep the arm64 platform handling, the full distro list, and the release upload behavior intact. Do not add /tmp/failed.log or any log files to the repo."
+
+      - name: Clean temp logs
+        run: |
+          rm -f /tmp/failed.log
+          rm -f failed.log
+
+      - name: Commit and push fix
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898284+github-actions[bot]@users.noreply.github.com"
+          git status --short
+          # Stage only the builder and workflow files, never logs or ignored files.
+          git add scripts .github README.md 2>/dev/null || git add scripts .github
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "fix broken rootfs build [skip-autofix]"
+          git push origin "HEAD:${{ github.event.workflow_run.head_branch }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
