@@ -102,6 +102,11 @@ case "$ENGINE_NAME" in
 esac
 ENGINE_BIN="${ENGINE_BIN:-$ENGINE_NAME}"
 
+# Globals used by the EXIT trap. Locals are out of scope when an EXIT trap
+# runs after a failure, so cleanup state must live in globals.
+CURRENT_TMPDIR=""
+CURRENT_CID=""
+
 container_pull() {
   if [ "$ENGINE_NAME" = "docker" ]; then
     docker pull --platform linux/arm64 "$1"
@@ -134,42 +139,91 @@ container_rm() {
   fi
 }
 
+cleanup() {
+  if [ -n "${CURRENT_CID:-}" ]; then
+    container_rm "$CURRENT_CID"
+    CURRENT_CID=""
+  fi
+  if [ -n "${CURRENT_TMPDIR:-}" ]; then
+    rm -rf "$CURRENT_TMPDIR"
+    CURRENT_TMPDIR=""
+  fi
+}
+trap cleanup EXIT INT TERM
+
 build_one() {
   local distro="$1"
-  local image output tmpdir rootfs cid
+  local image output tmpdir
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "error: python3 not found in PATH (needed to rewrite the exported tarball)" >&2
+    return 1
+  fi
 
   image="$(image_for "$distro")"
   mkdir -p "$OUTPUT_DIR"
   output="$OUTPUT_DIR/${distro}-arm64-core.tar.gz"
   tmpdir="$(mktemp -d)"
-  rootfs="$tmpdir/rootfs"
-  mkdir -p "$rootfs"
-  cid=""
+  CURRENT_TMPDIR="$tmpdir"
+  CURRENT_CID=""
 
-  cleanup() {
-    if [ -n "${cid:-}" ]; then
-      container_rm "$cid"
-    fi
-    rm -rf "$tmpdir"
-  }
-  trap cleanup EXIT INT TERM
+  # Rewrites the exported tar stream: replaces /etc/resolv.conf (file or
+  # symlink) with a plain file containing 8.8.8.8 and 1.1.1.1, and copies
+  # every other entry unchanged so ownership, modes (including setuid),
+  # and device nodes from docker export are preserved exactly.
+  cat > "$tmpdir/inject_resolv.py" <<'PY'
+import io
+import sys
+import tarfile
+import time
+
+src, dst = sys.argv[1], sys.argv[2]
+content = b"nameserver 8.8.8.8\nnameserver 1.1.1.1\n"
+replaced = False
+
+
+def resolv_info(name):
+    info = tarfile.TarInfo(name)
+    info.size = len(content)
+    info.mode = 0o644
+    info.mtime = int(time.time())
+    info.uid = 0
+    info.gid = 0
+    info.uname = "root"
+    info.gname = "root"
+    info.type = tarfile.REGTYPE
+    return info
+
+
+with tarfile.open(src, "r|") as fin, tarfile.open(dst, "w|gz", compresslevel=6) as fout:
+    for member in fin:
+        name = member.name[2:] if member.name.startswith("./") else member.name
+        if name == "etc/resolv.conf":
+            if not replaced:
+                fout.addfile(resolv_info(member.name), io.BytesIO(content))
+                replaced = True
+            continue
+        if member.isreg():
+            fout.addfile(member, fin.extractfile(member))
+        else:
+            fout.addfile(member)
+    if not replaced:
+        fout.addfile(resolv_info("./etc/resolv.conf"), io.BytesIO(content))
+PY
 
   echo "==> $distro: $image (linux/arm64)"
   container_pull "$image"
 
-  cid="$(container_create "$image")"
-  echo "    container: $cid"
+  CURRENT_CID="$(container_create "$image")"
+  echo "    container: $CURRENT_CID"
 
-  # docker export / podman export the created container filesystem.
-  container_export "$cid" | tar -xf - -C "$rootfs"
+  # docker export / podman export the created container filesystem to a
+  # tar file, then rewrite it as .tar.gz with resolv.conf injected. The
+  # entries are never extracted to the local filesystem, so device nodes
+  # and root ownership survive even when running as a non-root user.
+  container_export "$CURRENT_CID" > "$tmpdir/rootfs.tar"
+  python3 "$tmpdir/inject_resolv.py" "$tmpdir/rootfs.tar" "$output"
 
-  # Remove any existing resolv.conf (often a symlink) and inject a plain file.
-  mkdir -p "$rootfs/etc"
-  rm -f "$rootfs/etc/resolv.conf"
-  printf 'nameserver 8.8.8.8\nnameserver 1.1.1.1\n' > "$rootfs/etc/resolv.conf"
-
-  tar -C "$rootfs" -czf "$output" .
-  trap - EXIT INT TERM
   cleanup
 
   echo "    wrote $output ($(stat -c%s "$output" 2>/dev/null || stat -f%z "$output") bytes)"
