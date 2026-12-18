@@ -49,10 +49,10 @@ image_for() {
     debian-sid)    echo "debian:sid-slim" ;;
     ubuntu)        echo "ubuntu:24.04" ;;
     ubuntu-lts)    echo "ubuntu:22.04" ;;
-    devuan)        echo "devuan/devuan:daedalus" ;;
+    devuan)        echo "lpenz/devuan-daedalus-arm64:latest" ;;
     kali)          echo "kalilinux/kali-rolling" ;;
     parrot)        echo "parrotsec/core" ;;
-    blackarch)     echo "archlinux:base" ;;
+    blackarch)     echo "menci/archlinuxarm:base" ;;
     arch)          echo "menci/archlinuxarm:base" ;;
     cachyos)       echo "menci/archlinuxarm:base" ;;
     manjaro)       echo "manjarolinux/base" ;;
@@ -70,12 +70,19 @@ image_for() {
     opensuse)      echo "opensuse/tumbleweed:latest" ;;
     opensuse-leap) echo "opensuse/leap:15.6" ;;
     oraclelinux)   echo "oraclelinux:9-slim" ;;
-    amazonlinux)   echo "amazonlinux:2023-minimal" ;;
+    amazonlinux)   echo "amazonlinux:2023" ;;
     alpine)        echo "alpine:latest" ;;
     wolfi)         echo "cgr.dev/chainguard/wolfi-base:latest" ;;
     openwrt)       echo "openwrt/rootfs:aarch64_generic-openwrt-23.05" ;;
     busybox)       echo "busybox:musl" ;;
     *) echo "unknown distro: $1" >&2; return 1 ;;
+  esac
+}
+
+platform_for() {
+  case "$1" in
+    openwrt) echo "linux/aarch64_generic" ;;
+    *)       echo "linux/arm64" ;;
   esac
 }
 
@@ -129,17 +136,17 @@ CURRENT_CID=""
 
 container_pull() {
   if [ "$ENGINE_NAME" = "docker" ]; then
-    docker pull --platform linux/arm64 "$1"
+    docker pull --platform "$2" "$1"
   else
-    podman pull --platform linux/arm64 "$1"
+    podman pull --platform "$2" "$1"
   fi
 }
 
 container_create() {
   if [ "$ENGINE_NAME" = "docker" ]; then
-    docker create --platform linux/arm64 "$1" true
+    docker create --platform "$2" "$1" true
   else
-    podman create --platform linux/arm64 "$1" true
+    podman create --platform "$2" "$1" true
   fi
 }
 
@@ -173,7 +180,7 @@ trap cleanup EXIT INT TERM
 
 build_one() {
   local distro="$1"
-  local image output tmpdir
+  local image output tmpdir platform
 
   if ! command -v python3 >/dev/null 2>&1; then
     echo "error: python3 not found in PATH (needed to rewrite the exported tarball)" >&2
@@ -181,6 +188,7 @@ build_one() {
   fi
 
   image="$(image_for "$distro")"
+  platform="$(platform_for "$distro")"
   mkdir -p "$OUTPUT_DIR"
   output="$OUTPUT_DIR/${distro}-arm64-core.tar.gz"
   tmpdir="$(mktemp -d)"
@@ -257,10 +265,10 @@ with tarfile.open(src, "r|") as fin, tarfile.open(dst, "w|gz", compresslevel=6) 
             fout.addfile(file_info("./" + name, data), io.BytesIO(data))
 PY
 
-  echo "==> $distro: $image (linux/arm64)"
-  container_pull "$image"
+  echo "==> $distro: $image ($platform)"
+  container_pull "$image" "$platform"
 
-  CURRENT_CID="$(container_create "$image")"
+  CURRENT_CID="$(container_create "$image" "$platform")"
   echo "    container: $CURRENT_CID"
 
   container_export "$CURRENT_CID" > "$tmpdir/rootfs.tar"
