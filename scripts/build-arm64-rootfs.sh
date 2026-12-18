@@ -15,48 +15,66 @@ ALL_DISTROS=(
   debian-sid
   ubuntu
   ubuntu-lts
+  devuan
   kali
   parrot
   blackarch
   arch
+  cachyos
   manjaro
   void
   gentoo
+  chimera
+  nixos
   fedora
   almalinux
   rockylinux
   centos
+  openeuler
+  azurelinux
+  photon
   opensuse
   opensuse-leap
   oraclelinux
   amazonlinux
   alpine
+  wolfi
+  openwrt
   busybox
 )
 
 image_for() {
   case "$1" in
-    debian)       echo "debian:bookworm-slim" ;;
-    debian-sid)   echo "debian:sid-slim" ;;
-    ubuntu)       echo "ubuntu:24.04" ;;
-    ubuntu-lts)   echo "ubuntu:22.04" ;;
-    kali)         echo "kalilinux/kali-rolling" ;;
-    parrot)       echo "parrotsec/core" ;;
-    blackarch)    echo "archlinux:base" ;;
-    arch)         echo "menci/archlinuxarm:base" ;;
-    manjaro)      echo "manjarolinux/base" ;;
-    void)         echo "ghcr.io/void-linux/void-musl-full:latest" ;;
-    gentoo)       echo "gentoo/stage3:arm64-openrc" ;;
-    fedora)       echo "fedora:latest" ;;
-    almalinux)    echo "almalinux:9-minimal" ;;
-    rockylinux)   echo "rockylinux:9-minimal" ;;
-    centos)       echo "quay.io/centos/centos:stream9-minimal" ;;
-    opensuse)     echo "opensuse/tumbleweed:latest" ;;
+    debian)        echo "debian:bookworm-slim" ;;
+    debian-sid)    echo "debian:sid-slim" ;;
+    ubuntu)        echo "ubuntu:24.04" ;;
+    ubuntu-lts)    echo "ubuntu:22.04" ;;
+    devuan)        echo "devuan/devuan:daedalus" ;;
+    kali)          echo "kalilinux/kali-rolling" ;;
+    parrot)        echo "parrotsec/core" ;;
+    blackarch)     echo "archlinux:base" ;;
+    arch)          echo "menci/archlinuxarm:base" ;;
+    cachyos)       echo "menci/archlinuxarm:base" ;;
+    manjaro)       echo "manjarolinux/base" ;;
+    void)          echo "ghcr.io/void-linux/void-musl-full:latest" ;;
+    gentoo)        echo "gentoo/stage3:arm64-openrc" ;;
+    chimera)       echo "chimeralinux/chimera:latest" ;;
+    nixos)         echo "nixos/nix:latest-arm64" ;;
+    fedora)        echo "fedora:latest" ;;
+    almalinux)     echo "almalinux:9-minimal" ;;
+    rockylinux)    echo "rockylinux:9-minimal" ;;
+    centos)        echo "quay.io/centos/centos:stream9-minimal" ;;
+    openeuler)     echo "openeuler/openeuler:24.03-lts-sp4" ;;
+    azurelinux)    echo "mcr.microsoft.com/azurelinux/base/core:3.0" ;;
+    photon)        echo "arm64v8/photon:5.0" ;;
+    opensuse)      echo "opensuse/tumbleweed:latest" ;;
     opensuse-leap) echo "opensuse/leap:15.6" ;;
-    oraclelinux)  echo "oraclelinux:9-slim" ;;
-    amazonlinux)  echo "amazonlinux:2023-minimal" ;;
-    alpine)       echo "alpine:latest" ;;
-    busybox)      echo "busybox:musl" ;;
+    oraclelinux)   echo "oraclelinux:9-slim" ;;
+    amazonlinux)   echo "amazonlinux:2023-minimal" ;;
+    alpine)        echo "alpine:latest" ;;
+    wolfi)         echo "cgr.dev/chainguard/wolfi-base:latest" ;;
+    openwrt)       echo "openwrt/rootfs:aarch64_generic-openwrt-23.05" ;;
+    busybox)       echo "busybox:musl" ;;
     *) echo "unknown distro: $1" >&2; return 1 ;;
   esac
 }
@@ -66,9 +84,11 @@ usage() {
 Usage: build-arm64-rootfs.sh <distro>|all
 
 Distros:
-  debian debian-sid ubuntu ubuntu-lts kali parrot blackarch arch manjaro
-  void gentoo fedora almalinux rockylinux centos opensuse opensuse-leap
-  oraclelinux amazonlinux alpine busybox
+  debian debian-sid ubuntu ubuntu-lts devuan kali parrot blackarch
+  arch cachyos manjaro void gentoo chimera nixos
+  fedora almalinux rockylinux centos openeuler azurelinux photon
+  opensuse opensuse-leap oraclelinux amazonlinux
+  alpine wolfi openwrt busybox
 
 Env:
   OUTPUT_DIR   output directory (default: output-rootfs)
@@ -168,7 +188,8 @@ build_one() {
   CURRENT_CID=""
 
   # Rewrites the exported tar stream: replaces /etc/resolv.conf (file or
-  # symlink) with a plain file containing 8.8.8.8 and 1.1.1.1, and copies
+  # symlink) with a plain file containing 8.8.8.8 and 1.1.1.1, applies
+  # CachyOS identity files when building cachyos on top of ALARM, and copies
   # every other entry unchanged so ownership, modes (including setuid),
   # and device nodes from docker export are preserved exactly.
   cat > "$tmpdir/inject_resolv.py" <<'PY'
@@ -177,12 +198,35 @@ import sys
 import tarfile
 import time
 
-src, dst = sys.argv[1], sys.argv[2]
-content = b"nameserver 8.8.8.8\nnameserver 1.1.1.1\n"
-replaced = False
+src, dst, distro = sys.argv[1], sys.argv[2], sys.argv[3]
+
+overrides = {
+    "etc/resolv.conf": b"nameserver 8.8.8.8\nnameserver 1.1.1.1\n",
+}
+
+if distro == "cachyos":
+    overrides["etc/os-release"] = (
+        b'NAME="CachyOS Linux"\n'
+        b'PRETTY_NAME="CachyOS"\n'
+        b"ID=cachyos\n"
+        b"ID_LIKE=arch\n"
+        b"BUILD_ID=rolling\n"
+        b'ANSI_COLOR="38;2;23;147;209"\n'
+        b'HOME_URL="https://cachyos.org/"\n'
+        b'DOCUMENTATION_URL="https://wiki.cachyos.org/"\n'
+        b'SUPPORT_URL="https://discuss.cachyos.org/"\n'
+        b'BUG_REPORT_URL="https://github.com/cachyos"\n'
+    )
+    overrides["etc/lsb-release"] = (
+        b"DISTRIB_ID=cachyos\n"
+        b"DISTRIB_RELEASE=rolling\n"
+        b'DISTRIB_DESCRIPTION="CachyOS"\n'
+    )
+
+replaced = set()
 
 
-def resolv_info(name):
+def file_info(name, content):
     info = tarfile.TarInfo(name)
     info.size = len(content)
     info.mode = 0o644
@@ -198,17 +242,19 @@ def resolv_info(name):
 with tarfile.open(src, "r|") as fin, tarfile.open(dst, "w|gz", compresslevel=6) as fout:
     for member in fin:
         name = member.name[2:] if member.name.startswith("./") else member.name
-        if name == "etc/resolv.conf":
-            if not replaced:
-                fout.addfile(resolv_info(member.name), io.BytesIO(content))
-                replaced = True
+        if name in overrides:
+            if name not in replaced:
+                data = overrides[name]
+                fout.addfile(file_info(member.name, data), io.BytesIO(data))
+                replaced.add(name)
             continue
         if member.isreg():
             fout.addfile(member, fin.extractfile(member))
         else:
             fout.addfile(member)
-    if not replaced:
-        fout.addfile(resolv_info("./etc/resolv.conf"), io.BytesIO(content))
+    for name, data in overrides.items():
+        if name not in replaced:
+            fout.addfile(file_info("./" + name, data), io.BytesIO(data))
 PY
 
   echo "==> $distro: $image (linux/arm64)"
@@ -217,12 +263,8 @@ PY
   CURRENT_CID="$(container_create "$image")"
   echo "    container: $CURRENT_CID"
 
-  # docker export / podman export the created container filesystem to a
-  # tar file, then rewrite it as .tar.gz with resolv.conf injected. The
-  # entries are never extracted to the local filesystem, so device nodes
-  # and root ownership survive even when running as a non-root user.
   container_export "$CURRENT_CID" > "$tmpdir/rootfs.tar"
-  python3 "$tmpdir/inject_resolv.py" "$tmpdir/rootfs.tar" "$output"
+  python3 "$tmpdir/inject_resolv.py" "$tmpdir/rootfs.tar" "$output" "$distro"
 
   cleanup
 
