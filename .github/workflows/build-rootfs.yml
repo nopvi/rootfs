@@ -43,26 +43,41 @@ jobs:
       max-parallel: 6
       matrix:
         distro:
+          # Debian / Ubuntu family
           - debian
           - debian-sid
           - ubuntu
           - ubuntu-lts
+          - devuan
+          # Security
           - kali
           - parrot
           - blackarch
+          # Arch family (cachyos uses ALARM aarch64 base + CachyOS layer)
           - arch
+          - cachyos
           - manjaro
+          # Independent / Source / Musl / Declarative
           - void
           - gentoo
+          - chimera
+          - nixos
+          # RPM / Enterprise
           - fedora
           - almalinux
           - rockylinux
           - centos
+          - openeuler
+          - azurelinux
+          - photon
           - opensuse
           - opensuse-leap
           - oraclelinux
           - amazonlinux
+          # Minimal / Container / Embedded
           - alpine
+          - wolfi
+          - openwrt
           - busybox
     steps:
       - uses: actions/checkout@v4
@@ -116,7 +131,6 @@ jobs:
           tag = os.environ["TAG"]
 
           def gh_api_text(*args):
-              # gh api <endpoint>
               result = subprocess.run(
                   ["gh", "api", *args],
                   capture_output=True,
@@ -125,7 +139,6 @@ jobs:
               )
               return result.stdout
 
-          # Query the release by tag: gh api repos/nopvi/rootfs/releases/tags/<TAG>
           release_raw = gh_api_text("repos/nopvi/rootfs/releases/tags/" + tag)
           release = json.loads(release_raw)
           release_id = release["id"]
@@ -134,8 +147,6 @@ jobs:
           for asset in release.get("assets", []):
               assets_by_id[asset["id"]] = asset
 
-          # Fetch all assets with pagination and merge, in case the
-          # embedded assets list on the release object is truncated.
           try:
               paged_raw = gh_api_text(
                   "--paginate", "repos/nopvi/rootfs/releases/" + str(release_id) + "/assets"
@@ -159,7 +170,6 @@ jobs:
 
           assets = list(assets_by_id.values())
 
-          # Fetch each .sha256 asset content and parse the hash.
           sha_by_filename = {}
           for asset in assets:
               name = asset.get("name", "")
@@ -173,10 +183,14 @@ jobs:
                   sha_by_filename[name] = parts[0] if parts else ""
 
           distro_order = [
-              "debian", "debian-sid", "ubuntu", "ubuntu-lts", "kali",
-              "parrot", "blackarch", "arch", "manjaro", "void", "gentoo",
-              "fedora", "almalinux", "rockylinux", "centos", "opensuse",
-              "opensuse-leap", "oraclelinux", "amazonlinux", "alpine", "busybox",
+              "debian", "debian-sid", "ubuntu", "ubuntu-lts", "devuan",
+              "kali", "parrot", "blackarch",
+              "arch", "cachyos", "manjaro",
+              "void", "gentoo", "chimera", "nixos",
+              "fedora", "almalinux", "rockylinux", "centos",
+              "openeuler", "azurelinux", "photon",
+              "opensuse", "opensuse-leap", "oraclelinux", "amazonlinux",
+              "alpine", "wolfi", "openwrt", "busybox",
           ]
 
           def distro_for(filename):
